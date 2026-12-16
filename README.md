@@ -19,6 +19,26 @@ pip install git+https://github.com/mschrader15/sumo-pipelines
 ```
 
 
+## Score network throughput
+
+Enable [SUMO tripinfo output](https://sumo.dlr.de/docs/Simulation/Output/TripInfo.html) with `--tripinfo-output`. Run `simulation.score_throughput` after the simulation to store completed vehicle arrivals per hour in `val`. Set the start and end of the analysis window in simulation seconds. The block includes arrivals at the start and excludes arrivals at the end, unfinished trips, and vehicles removed before arrival.
+
+```yaml
+Blocks:
+  TripInfoThroughput:
+    input_file: ${Metadata.cwd}/tripinfo.xml
+    start_time: 1800
+    end_time: 3600
+    val: ???
+
+Pipeline:
+  pipeline:
+    - block: MeasureThroughput
+      consumers:
+        - function: ${import:simulation.score_throughput}
+          config: ${Blocks.TripInfoThroughput}
+```
+
 ## Used By:
 
 ### [sumo-cf-calibration](https://github.com/UnivOfAlabama-BittleResearchGroup/sumo-cf-calibration)
