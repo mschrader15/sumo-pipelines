@@ -1,4 +1,5 @@
 import functools
+import math
 import socket
 import subprocess
 from contextlib import closing, redirect_stdout
@@ -8,7 +9,26 @@ from omegaconf import DictConfig
 
 from sumo_pipelines.utils.config_helpers import config_wrapper
 
-from .config import SimulationConfig
+from .config import SimulationConfig, TripInfoThroughputConfig
+
+
+@config_wrapper
+def score_throughput(config: TripInfoThroughputConfig, *args, **kwargs) -> None:
+    """Store completed vehicle arrivals per hour over [start_time, end_time)."""
+    start, end = config.start_time, config.end_time
+    if not 0 <= start < end < math.inf:
+        raise ValueError("Require finite times with 0 <= start_time < end_time")
+
+    trips = sumolib.xml.parse(
+        config.input_file, "tripinfo", attr_conversions={"arrival": float}
+    )
+    arrivals = sum(
+        1
+        for trip in trips
+        if start <= trip.arrival < end
+        and getattr(trip, "vaporized", None) in (None, "", "false", "0")
+    )
+    config.val = arrivals * 3600 / (end - start)
 
 
 def find_free_port():
